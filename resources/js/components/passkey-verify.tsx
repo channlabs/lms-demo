@@ -1,0 +1,64 @@
+import type { UrlMethodPair } from '@inertiajs/core';
+import { router } from '@inertiajs/react';
+import { usePasskeyVerify } from '@laravel/passkeys/react';
+import { KeyRound } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Field, FieldError, FieldSeparator } from '@/components/ui/field';
+import { Spinner } from '@/components/ui/spinner';
+
+type Props = {
+    routes?: {
+        options: UrlMethodPair;
+        submit: UrlMethodPair;
+    };
+    label?: string;
+    loadingLabel?: string;
+    separator?: string;
+};
+
+export default function PasskeyVerify({
+    routes,
+    label,
+    loadingLabel,
+    separator,
+}: Props = {}) {
+    const { verify, isLoading, error, isSupported } = usePasskeyVerify({
+        ...(routes && {
+            routes: {
+                options: routes.options.url,
+                submit: routes.submit.url,
+            },
+        }),
+        onSuccess: (response) => {
+            router.visit(response.redirect ?? '/dashboard');
+        },
+    });
+
+    if (!isSupported) {
+        return null;
+    }
+
+    return (
+        <>
+            <Field>
+                <Button
+                    type="button"
+                    variant="outline"
+                    className="w-full"
+                    onClick={verify}
+                    disabled={isLoading}
+                >
+                    {isLoading ? <Spinner /> : <KeyRound className="h-4 w-4" />}
+                    {isLoading
+                        ? (loadingLabel ?? 'Authenticating...')
+                        : (label ?? 'Sign in with a passkey')}
+                </Button>
+                <FieldError className="text-center">{error}</FieldError>
+            </Field>
+
+            <FieldSeparator className="my-6">
+                {separator ?? 'Or continue with email'}
+            </FieldSeparator>
+        </>
+    );
+}
